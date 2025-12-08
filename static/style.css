@@ -1,13 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Teko:wght@600&display=swap');
+*{
+    margin: 0;
+    padding: 0;
+}
 /* --- ADDED SMOOTH SCROLLING HERE --- */
 html {
     scroll-behavior: smooth;
 }
 
 body {
-    background-color: #333;
+    background-color: black;
     margin: 0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     overflow-x: hidden;
+}
+
+.title{
+    color: white;
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    letter-spacing: 1px;       /* Adds a "premium" breathing room */
+    font-size: 1.5rem;
+}
+
+img{
+    width: 50px;
 }
 
 /* --- NAVIGATION --- */
@@ -16,7 +33,7 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 10px 20px;
-    background-color: #333;
+    background-color: #191919;
     color: white;
     font-family: Arial, Helvetica, sans-serif;
     
@@ -43,7 +60,7 @@ body {
     color: white;
     font-weight: bold;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    padding: 10px 20px;
+    padding: 5px 10px;
     border-radius: 30px;
     transition: all 0.3s ease;
 }
@@ -59,9 +76,10 @@ body {
 
 /* --- BUTTONS --- */
 .buttonTry {
+    text-decoration: none;
     background: #333;
     color: white;
-    padding: 10px 20px;
+    padding: 10px;
     border: 2px solid white;
     border-radius: 50px;
     cursor: pointer;
@@ -100,13 +118,16 @@ body {
     justify-content: space-between;
     align-items: center;
     height: 70vh;
-    background: linear-gradient(145deg, #444, #2a2a2a);
+    background: linear-gradient(145deg, #191919, #2a2a2a);
     border-radius: 50px;
     margin: 40px 80px;
     padding: 0 80px;
     box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     color: white;
     overflow: hidden;
+     box-shadow: 0 0 20px white,
+                0 0 20px white,
+                0 0 40px white;
 }
 
 .content-box {
@@ -178,6 +199,9 @@ body {
     color: white;
     overflow: hidden;
     text-align: center;
+     box-shadow: 0 0 10px white,
+                0 0 20px white,
+                0 0 40px white;
 }
 
 .PictureSlider {
@@ -254,7 +278,7 @@ body {
     justify-content: space-between;
     align-items: center;
     min-height: 80vh;
-    background: linear-gradient(320deg, #2a2a2a, #444);
+    background: linear-gradient(320deg, #191919, #191919);
     border-radius: 50px;
     margin: 40px 80px;
     padding: 60px 80px;
@@ -262,6 +286,9 @@ body {
     color: white;
     overflow: hidden;
     gap: 60px;
+     box-shadow: 0 0 20px white,
+                0 0 20px white,
+                0 0 40px white;
 }
 
 .about-content {
