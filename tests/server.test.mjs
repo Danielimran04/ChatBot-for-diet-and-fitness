@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
-import { eventAt, nextEvent } from '../server/schedule.js';
+import { eventAt, nextWeekly } from '../server/schedule.js';
 import { reminderEmail } from '../server/mail.js';
 import { groqReply } from '../server/groq.js';
 import { localDb } from '../scripts/local-db.mjs';
@@ -38,21 +38,29 @@ async function fixture() {
     return cookie;
   };
   f.tick = async () => { const r = await f.request('/api/cron/reminders', { headers: CRON }); return { status: r.status, ...await r.json() }; };
-  f.list = async cookie => (await (await f.request('/api/reminders', { cookie })).json()).reminders;
+  f.load = async cookie => (await f.request('/api/reminders', { cookie })).json();
+  f.save = (cookie, changes) => f.request('/api/reminders/plan', { cookie, json: plan(changes) });
+  f.session = (cookie, changes) => f.request('/api/reminders/session', { cookie, json: { ...gym, ...changes } });
   return f;
 }
-const gym = { title: 'Leg day', date: '2026-12-14', time: '18:00', days: [], lead_minutes: 60 };
+const gym = { title: 'Leg day', date: '2026-12-14', time: '18:00', lead_minutes: 60 };
+// Monday push at 18:00, Wednesday pull at 07:00, everything else rest.
+const plan = ({ days = {}, ...rest } = {}) => ({
+  lead_minutes: 60, break_from: null, break_until: null,
+  days: [0, 1, 2, 3, 4, 5, 6].map(day => ({ day, title: '', time: '18:00', rest: true,
+    ...(day === 1 ? { title: 'Push day', rest: false } : day === 3 ? { title: 'Pull day', time: '07:00', rest: false } : {}), ...days[day] })), ...rest
+});
 
-test('next session is calculated in Malaysia time', () => {
-  const at = iso => new Date(iso);
+test('next weekly session is calculated in Malaysia time and skips breaks', () => {
+  const next = (slot, after) => nextWeekly({ day: 1, time: '06:00', ...slot }, new Date(after)).toISOString();
   // 14 Dec 2026 is a Monday.
-  const early = { date: '2026-12-14', time: '06:00', days: [] };
-  assert.equal(nextEvent(early, at('2026-12-13T20:00:00Z')).toISOString(), '2026-12-13T22:00:00.000Z');
-  assert.equal(nextEvent(early, at('2026-12-13T22:00:00Z')), null);
-  const weekly = { ...early, days: [1, 4] };
-  assert.equal(nextEvent(weekly, at('2026-12-13T22:00:00Z')).toISOString(), '2026-12-16T22:00:00.000Z');
-  assert.equal(nextEvent({ ...early, days: [1] }, at('2026-12-13T22:00:00Z')).toISOString(), '2026-12-20T22:00:00.000Z');
-  assert.equal(nextEvent({ ...early, date: '2027-03-01', days: [0] }, at('2026-12-13T22:00:00Z')).toISOString(), '2027-03-06T22:00:00.000Z');
+  assert.equal(next({}, '2026-12-13T20:00:00Z'), '2026-12-13T22:00:00.000Z');
+  assert.equal(next({}, '2026-12-13T22:00:00Z'), '2026-12-20T22:00:00.000Z');
+  assert.equal(next({ day: 0 }, '2026-12-13T22:00:00Z'), '2026-12-19T22:00:00.000Z');
+  const rest = { breakFrom: '2026-12-21', breakUntil: '2026-12-28' };
+  assert.equal(next(rest, '2026-12-13T20:00:00Z'), '2026-12-13T22:00:00.000Z', 'sessions before the break still happen');
+  assert.equal(next(rest, '2026-12-13T22:00:00Z'), '2026-12-27T22:00:00.000Z', 'the first day back counts');
+  assert.equal(next({ ...rest, time: '00:00' }, '2026-12-15T00:00:00Z'), '2026-12-27T16:00:00.000Z');
   for (const [date, time] of [['2026-02-31', '06:00'], ['2026-12-14', '25:00'], ['x', '06:00']]) assert.equal(eventAt(date, time), null);
 });
 
@@ -85,67 +93,117 @@ test('chat is saved in order, reused as context and private to its owner', async
   assert.deepEqual(await load(bob), []);
 });
 
-test('a reminder needs a verified email and valid input', async () => {
+test('reminders need a verified email and valid input', async () => {
   const f = await fixture();
   const cookie = await f.user('alice');
-  const create = data => f.request('/api/reminders', { cookie, json: { ...gym, ...data } });
-  assert.equal((await create()).status, 400);
+  assert.equal((await f.save(cookie)).status, 400);
+  assert.equal((await f.session(cookie)).status, 400);
   assert.equal((await f.request('/api/email/code', { cookie, json: { email: 'a@gmail.com, b@gmail.com' } })).status, 400);
   await f.request('/api/email/code', { cookie, json: { email: 'alice@gmail.com' } });
   const code = f.mails[0].text.match(/\d{6}/)[0];
   assert.equal((await f.request('/api/email/verify', { cookie, json: { code: code === '000000' ? '111111' : '000000' } })).status, 400);
   assert.equal((await f.request('/api/email/verify', { cookie, json: { code } })).status, 200);
   assert.equal((await f.request('/api/email/verify', { cookie, json: { code } })).status, 400, 'a code works once');
-  for (const bad of [{ title: ' ' }, { date: '2026-02-31' }, { date: '2026-12-01' }, { time: '6pm' }, { days: [7] }, { days: 'all' }, { lead_minutes: 5 }]) {
-    assert.equal((await create(bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ title: ' ' }, { date: '2026-02-31' }, { date: '2026-12-01' }, { time: '6pm' }, { lead_minutes: 5 }]) {
+    assert.equal((await f.session(cookie, bad)).status, 400, JSON.stringify(bad));
   }
-  assert.equal((await create()).status, 201);
-  assert.equal((await f.list(cookie)).length, 1);
+  for (const bad of [{ lead_minutes: 5 }, { days: { 1: { title: '' } } }, { days: { 1: { time: 'x' } } }, { days: { 1: { day: 2 } } }, { days: { 1: { rest: 'no' } } },
+    { break_from: '2026-12-20' }, { break_from: '2026-12-20', break_until: '2026-12-20' }, { break_from: '2026-12-01', break_until: '2026-12-10' }]) {
+    assert.equal((await f.save(cookie, bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await f.request('/api/reminders/plan', { cookie, json: { ...plan(), days: [null] } })).status, 400);
+  assert.deepEqual(await f.load(cookie), { email: 'alice@gmail.com', email_verified: true, plan: null, sessions: [] });
 });
 
-test('one-off reminder emails once, at the right time, to the verified address', async () => {
+test('each day of the plan has its own session and rest days send nothing', async () => {
   const f = await fixture();
   const cookie = await f.verified('alice');
-  await f.request('/api/reminders', { cookie, json: gym });
-  f.clock = new Date('2026-12-14T16:59:00+08:00');
-  assert.equal((await f.tick()).sent, 0);
+  assert.equal((await f.save(cookie, { days: { 5: { title: 'Leg day', time: '20:00' } } })).status, 200);
+  const days = new Map((await f.load(cookie)).plan.days.map(d => [d.day, d]));
+  assert.equal(days.size, 7);
+  assert.deepEqual([days.get(3).title, days.get(3).time, days.get(3).rest], ['Pull day', '07:00', false]);
+  assert.deepEqual([days.get(5).title, days.get(5).time, days.get(5).rest, days.get(5).next_event_at], ['Leg day', '20:00', true, null], 'a rest day remembers its session');
+  // Walk through one week, a tick every 15 minutes.
+  for (let i = 0; i < 7 * 96; i++) { f.clock = new Date(Date.parse('2026-12-14T00:00:00+08:00') + i * 900_000); await f.tick(); }
+  assert.deepEqual(f.mails.map(m => m.subject), ['Gym time: Push day — Monday, 14 December at 6:00 pm', 'Gym time: Pull day — Wednesday, 16 December at 7:00 am']);
+});
+
+test('editing the plan reschedules, without repeating an email already sent', async () => {
+  const f = await fixture();
+  const cookie = await f.verified('alice');
+  const monday = async () => new Date((await f.load(cookie)).plan.days.find(d => d.day === 1).next_event_at).toISOString();
+  await f.save(cookie);
   f.clock = new Date('2026-12-14T17:00:00+08:00');
-  // The scheduler can deliver the same run twice at once.
+  assert.equal((await f.tick()).sent, 1);
+  await f.save(cookie, { days: { 1: { title: 'Chest day' } } });
+  assert.equal((await f.tick()).sent, 0, 'renaming must not email again');
+  assert.equal(await monday(), '2026-12-21T10:00:00.000Z');
+  await f.save(cookie, { days: { 1: { title: 'Chest day', time: '20:00' } } });
+  assert.equal(await monday(), '2026-12-14T12:00:00.000Z');
+  f.clock = new Date('2026-12-14T19:00:00+08:00');
+  assert.equal((await f.tick()).sent, 1, 'a new time is a new session');
+  assert.match(f.mails[1].subject, /Chest day.*8:00/);
+  await f.save(cookie, { days: { 1: { title: 'Chest day', rest: true }, 3: { rest: true } } });
+  f.clock = new Date('2026-12-30T12:00:00+08:00');
+  assert.deepEqual(await f.tick(), { status: 200, sent: 0, skipped: 0, failed: 0 });
+});
+
+test('a break pauses the plan and it resumes by itself', async () => {
+  const f = await fixture();
+  const cookie = await f.verified('alice');
+  await f.save(cookie, { break_from: '2026-12-16', break_until: '2026-12-28' });
+  assert.equal((await f.load(cookie)).plan.break_until, '2026-12-28');
+  for (let i = 0; i < 18 * 24; i++) { f.clock = new Date(Date.parse('2026-12-14T00:00:00+08:00') + i * 3600_000); await f.tick(); }
+  assert.deepEqual(f.mails.map(m => m.subject.match(/\d+ December/)[0]), ['14 December', '28 December', '30 December']);
+  assert.equal((await f.load(cookie)).plan.break_until, null, 'a finished break is no longer shown');
+});
+
+test('one-time sessions email once, can be edited, and the scheduler can run twice at once', async () => {
+  const f = await fixture();
+  const cookie = await f.verified('alice');
+  await f.session(cookie);
+  const [{ id }] = (await f.load(cookie)).sessions;
+  assert.equal((await f.session(cookie, { id, title: 'Back day', time: '20:00' })).status, 200);
+  f.clock = new Date('2026-12-14T17:00:00+08:00');
+  assert.equal((await f.tick()).sent, 0, 'the old time no longer applies');
+  f.clock = new Date('2026-12-14T19:00:00+08:00');
   const runs = await Promise.all([f.tick(), f.tick()]);
   assert.equal(runs[0].sent + runs[1].sent, 1);
   assert.equal(f.mails.length, 1);
   assert.equal(f.mails[0].to, 'alice@gmail.com');
-  assert.match(f.mails[0].text, /14 Disember.*6:00/);
-  f.clock = new Date('2026-12-15T17:00:00+08:00');
+  assert.match(f.mails[0].text, /Back day\n.*14 December.*8:00/);
+  await f.session(cookie, { id, title: 'Renamed', time: '20:00' });
   assert.equal((await f.tick()).sent, 0);
-  assert.equal((await f.list(cookie))[0].active, false);
+  const [session] = (await f.load(cookie)).sessions;
+  assert.deepEqual([session.title, session.active, session.sent], ['Renamed', false, true]);
 });
 
-test('weekly reminder repeats, retries a failed email and skips sessions missed in an outage', async () => {
+test('a failed email is retried and sessions missed in an outage are skipped', async () => {
   const f = await fixture();
   const cookie = await f.verified('alice');
-  await f.request('/api/reminders', { cookie, json: { ...gym, days: [1, 3] } });
+  await f.save(cookie);
   f.mailFails = true; f.clock = new Date('2026-12-14T17:05:00+08:00');
   assert.deepEqual(await f.tick(), { status: 502, sent: 0, skipped: 0, failed: 1 });
   f.mailFails = false; f.clock = new Date('2026-12-14T17:20:00+08:00');
   assert.equal((await f.tick()).sent, 1);
-  const next = async () => new Date((await f.list(cookie))[0].next_event_at).toISOString();
-  assert.equal(await next(), '2026-12-16T10:00:00.000Z');
   f.clock = new Date('2026-12-17T12:00:00+08:00');
   assert.deepEqual(await f.tick(), { status: 200, sent: 0, skipped: 1, failed: 0 });
-  assert.equal(await next(), '2026-12-21T10:00:00.000Z');
   assert.equal(f.mails.length, 1);
 });
 
-test('users cannot delete reminders they do not own', async () => {
+test('users cannot change or delete sessions they do not own', async () => {
   const f = await fixture();
-  const alice = await f.verified('alice'), bob = await f.user('bob');
-  await f.request('/api/reminders', { cookie: alice, json: gym });
-  const [{ id }] = await f.list(alice);
+  const alice = await f.verified('alice'), bob = await f.verified('bob');
+  await f.session(alice); await f.save(alice);
+  const [{ id }] = (await f.load(alice)).sessions;
+  assert.equal((await f.session(bob, { id, title: 'Hacked' })).status, 404);
   await f.request('/api/reminders/delete', { cookie: bob, json: { id } });
-  assert.equal((await f.list(alice)).length, 1);
+  await f.save(bob, { days: { 1: { title: 'Bob day' } } });
+  const mine = await f.load(alice);
+  assert.equal(mine.sessions[0].title, 'Leg day');
+  assert.equal(mine.plan.days.find(d => d.day === 1).title, 'Push day');
   await f.request('/api/reminders/delete', { cookie: alice, json: { id } });
-  assert.equal((await f.list(alice)).length, 0);
+  assert.equal((await f.load(alice)).sessions.length, 0);
 });
 
 test('rejects anonymous, cross-origin and unauthorised scheduler requests', async () => {

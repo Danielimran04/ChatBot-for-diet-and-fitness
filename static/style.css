@@ -21,6 +21,7 @@ body {
     font-weight: 600;
     letter-spacing: 1px;       /* Adds a "premium" breathing room */
     font-size: 1.5rem;
+    white-space: nowrap;
 }
 
 img{
@@ -32,7 +33,7 @@ img{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 20px;
+    padding: 10px max(20px, calc((100% - 1080px) / 2));
     background-color: #191919;
     color: white;
     font-family: Arial, Helvetica, sans-serif;
@@ -79,7 +80,8 @@ img{
     text-decoration: none;
     background: #333;
     color: white;
-    padding: 10px;
+    display: inline-block;
+    padding: 10px 20px;
     border: 2px solid white;
     border-radius: 50px;
     cursor: pointer;
@@ -98,6 +100,7 @@ img{
 
 /* --- COMMON TEXT STYLES --- */
 .pill-tag {
+    display: inline-block;
     background-color: rgba(255, 255, 255, 0.1);
     padding: 8px 16px;
     border-radius: 20px;
@@ -117,17 +120,17 @@ img{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 70vh;
+    min-height: 440px;
     background: linear-gradient(145deg, #191919, #2a2a2a);
-    border-radius: 50px;
-    margin: 40px 80px;
-    padding: 0 80px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border-radius: 28px;
+    width: min(1080px, 100% - 64px);
+    box-sizing: border-box;
+    margin: 32px auto;
+    padding: 48px 56px;
     color: white;
     overflow: hidden;
-     box-shadow: 0 0 20px white,
-                0 0 20px white,
-                0 0 40px white;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.6),
+                0 0 30px rgba(255,255,255,0.25);
 }
 
 .content-box {
@@ -136,14 +139,14 @@ img{
 }
 
 .home-page h1 {
-    font-size: 60px;
+    font-size: 52px;
     line-height: 1.1;
     margin: 20px 0;
     font-weight: 800;
 }
 
 .description {
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.6;
     color: #ddd;
     margin-bottom: 30px;
@@ -192,16 +195,16 @@ img{
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 70vh;
-    border-radius: 50px;
-    margin: 40px 80px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    min-height: 440px;
+    border-radius: 28px;
+    width: min(1080px, 100% - 64px);
+    box-sizing: border-box;
+    margin: 32px auto;
     color: white;
     overflow: hidden;
     text-align: center;
-     box-shadow: 0 0 10px white,
-                0 0 20px white,
-                0 0 40px white;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.6),
+                0 0 30px rgba(255,255,255,0.25);
 }
 
 .PictureSlider {
@@ -217,7 +220,7 @@ img{
     display: flex;
     width: 400%;
     height: 100%;
-    animation: slideShow 16s infinite linear;
+    animation: slideShow 18s infinite ease-in-out;
 }
 
 .Slide img {
@@ -243,8 +246,15 @@ img{
     padding: 40px;
 }
 
+.Features h1 {
+    font-size: 42px;
+    line-height: 1.1;
+    margin: 20px 0;
+    font-weight: 800;
+}
+
 .Features .description {
-    margin: 30px auto;
+    margin: 20px auto 30px;
 }
 
 .feature-badges {
@@ -265,11 +275,11 @@ img{
 }
 
 @keyframes slideShow {
-    0% { margin-left: 0; }     
-    25% { margin-left: -100%; } 
-    50% { margin-left: -200%; } 
-    75% { margin-left: -300%; } 
-    100% { margin-left: 0; }    
+    /* Hold each photo, then slide. Photo 4 repeats photo 1, so the loop has no jump. */
+    0%, 28% { margin-left: 0; }
+    33%, 61% { margin-left: -100%; }
+    66%, 95% { margin-left: -200%; }
+    100% { margin-left: -300%; }
 }
 
 /* --- ABOUT US PAGE --- */
@@ -277,18 +287,18 @@ img{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    min-height: 80vh;
+    min-height: 440px;
     background: linear-gradient(320deg, #191919, #191919);
-    border-radius: 50px;
-    margin: 40px 80px;
-    padding: 60px 80px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border-radius: 28px;
+    width: min(1080px, 100% - 64px);
+    box-sizing: border-box;
+    margin: 32px auto;
+    padding: 48px 56px;
     color: white;
     overflow: hidden;
     gap: 60px;
-     box-shadow: 0 0 20px white,
-                0 0 20px white,
-                0 0 40px white;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.6),
+                0 0 30px rgba(255,255,255,0.25);
 }
 
 .about-content {
@@ -298,31 +308,25 @@ img{
 }
 
 .about-content h1 {
-    font-size: 55px;
-    line-height: 1.2;
-    margin: 20px 0 40px 0;
+    font-size: 38px;
+    line-height: 1.15;
+    margin: 20px 0 28px 0;
+    text-wrap: balance;
     font-weight: 800;
 }
 
 .story-sections p {
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.8;
     color: #ddd;
     margin-bottom: 25px;
-    text-indent: 20px;
-}
-
-.story-sections p:first-of-type {
-    text-indent: 0;
 }
 
 .story-sections .call-to-action {
     font-style: italic;
     font-weight: bold;
     color: #ff6347;
-    text-align: center;
-    margin-top: 40px;
-    text-indent: 0;
+    margin-top: 32px;
 }
 
 .team-signature {
@@ -340,7 +344,7 @@ img{
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 500px;
+    height: 420px;
     overflow: hidden;
     border-radius: 30px;
     box-shadow: 0 15px 40px rgba(0,0,0,0.4);
@@ -376,4 +380,38 @@ img{
 .reveal.active {
     transform: translateY(0px);
     opacity: 1;
+}
+
+/* --- TABLET & PHONE --- */
+@media (max-width: 900px) {
+    .navigation-bar { flex-wrap: wrap; gap: 4px 8px; padding: 10px 16px; }
+    .title { margin-right: auto; }
+    .navbar { order: 3; width: 100%; margin: 0; }
+    .navbar ul { justify-content: space-between; gap: 0; }
+    .navbar a { display: inline-block; padding: 10px 6px; font-size: 14px; }
+    .buttonTry { font-size: 14px; }
+
+    .home-page, .AboutUsPage { flex-direction: column; align-items: stretch; gap: 40px; padding: 44px 28px; }
+    .home-page, .FeaturesPage, .AboutUsPage { width: calc(100% - 32px); min-height: 0; margin: 24px auto; border-radius: 28px; }
+    .content-box, .about-content { max-width: 100%; }
+    .visual-box { width: 100%; }
+    .home-page h1 { font-size: clamp(44px, 13vw, 60px); }
+    .Features { padding: 56px 24px; }
+    .Features h1, .about-content h1 { font-size: 36px; }
+    .description, .story-sections p { font-size: 16px; max-width: 100%; }
+    .feature-badges { gap: 12px; }
+    .feature-badges span { padding: 10px 16px; font-size: 14px; }
+    .about-visual { flex: none; height: 300px; }
+    .team-signature { margin-top: 32px; max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 480px) {
+    .navigation-bar .logocompany { width: 40px; }
+    .navigation-bar .title { font-size: 1.3rem; }
+    .navigation-bar .buttonTry { padding: 8px 12px; font-size: 13px; }
 }

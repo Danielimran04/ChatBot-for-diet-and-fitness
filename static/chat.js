@@ -57,7 +57,7 @@ function addMessageToUI(text, sender, isLoading = false) {
     const content = document.createElement('div'); content.className = 'text';
     body.append(label, content); message.append(avatar, body);
     if (isLoading) {
-        message.classList.add('loading'); content.textContent = 'Gym Bro sedang fikir';
+        message.classList.add('loading'); content.textContent = 'Gym Bro is thinking';
         const dots = document.createElement('span'); dots.className = 'typing-dots'; dots.setAttribute('aria-hidden', 'true'); dots.textContent = '•••'; content.append(dots);
     } else if (sender === 'bot') {
         formatReply(content, text);
@@ -71,16 +71,16 @@ function addMessageToUI(text, sender, isLoading = false) {
 }
 async function api(path, body) {
     const response = await fetch(path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(55000) });
-    if (response.status === 401) { location.assign('/login'); throw new Error('Sila login semula.'); }
+    if (response.status === 401) { location.assign('/login'); throw new Error('Please log in again.'); }
     const data = await response.json();
-    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Tak dapat sambung sekarang. Cuba lagi sebentar.');
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : "Can't connect right now. Please try again shortly.");
     return data;
 }
 function setBusy(value) {
     busy = value; sendButton.disabled = value; input.disabled = value; document.querySelector('.new-chat-btn').disabled = value; chatBox.setAttribute('aria-busy', String(value));
 }
 function showError(error) {
-    document.getElementById('error-text').textContent = error.name === 'TimeoutError' ? 'Balasan mengambil masa terlalu lama. Cuba semula.' : error.message;
+    document.getElementById('error-text').textContent = error.name === 'TimeoutError' ? 'The reply took too long. Please try again.' : error.message;
     document.getElementById('chat-error').hidden = false;
 }
 async function sendMessage(retry = false) {
@@ -92,7 +92,7 @@ async function sendMessage(retry = false) {
     const loading = addMessageToUI('', 'bot', true);
     try {
         const data = await api('/api/chat', { message: text, session_id: currentSessionId });
-        if (!data.reply) throw new Error('Balasan kosong. Cuba hantar semula.');
+        if (!data.reply) throw new Error('Empty reply. Please send it again.');
         loading.remove(); addMessageToUI(data.reply, 'bot'); failedMessage = null; await loadSidebarHistory();
     } catch (error) { loading.remove(); failedMessage = text; showError(error); }
     finally { setBusy(false); input.focus(); }
@@ -109,7 +109,7 @@ async function loadSidebarHistory() {
         }
     } catch { container.textContent = 'History unavailable. Refresh to try again.'; }
 }
-function welcome() { addMessageToUI('Apa macam, bro? Ready untuk progress?\n\nAku boleh bantu dengan **workout**, **pemakanan**, dan **recovery**. Cerita sikit target kau hari ini.', 'bot'); }
+function welcome() { addMessageToUI(`What's up, bro? Ready to make progress?\n\nI can help with **workouts**, **nutrition** and **recovery**. Tell me your goal for today.`, 'bot'); }
 function startNewChat() {
     if (busy) return;
     currentSessionId = crypto.randomUUID(); failedMessage = null; chatBox.replaceChildren(); welcome(); document.getElementById('chat-error').hidden = true; loadSidebarHistory(); input.focus();

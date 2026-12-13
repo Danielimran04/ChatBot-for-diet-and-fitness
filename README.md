@@ -35,7 +35,10 @@ Selepas menukar environment variable, deploy semula.
 
 ## Reminder
 
-- Tarikh dan masa ialah waktu Malaysia. Tanpa hari ulangan, reminder hantar sekali sahaja.
+- Waktu semua ialah waktu Malaysia.
+- **Weekly plan:** setiap hari ada nama sesi dan masa sendiri, atau ditanda Rest. Hari rehat simpan nama dan masa supaya senang dihidupkan semula.
+- **Take a break:** pelan berhenti dari satu tarikh dan sambung sendiri pada hari pertama balik ke gym.
+- **One-time sessions:** sesi untuk satu tarikh sahaja. Semua boleh diedit, dan edit tidak menghantar semula emel yang sudah dihantar untuk sesi yang sama.
 - User mesti sahkan emel dengan kod 6 digit sebelum reminder boleh dibuat. Ini menghalang orang guna GoFit untuk spam inbox orang lain.
 - Pada plan Vercel Hobby, scheduler jalan setiap 15 minit dan boleh lewat sehingga 15 minit. Pilihan paling singkat ialah 30 minit sebelum gym supaya emel tetap sampai sebelum sesi.
 - Emel yang gagal dicuba semula pada pusingan berikutnya. Sesi yang dah lepas lebih sejam dilangkau.

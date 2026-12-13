@@ -1,5 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600&display=swap');
 
+body{
+    background-color: black;
+}
+
 *{
     box-sizing: border-box;
     margin: 0;
@@ -12,7 +16,8 @@
     font-family: 'Teko', sans-serif;
     font-weight: 600;
     letter-spacing: 1px;       /* Adds a "premium" breathing room */
-    font-size: 3rem
+    font-size: 1.8rem;
+    white-space: nowrap;
 }
 
 img{
@@ -25,16 +30,14 @@ img{
     text-decoration: none;
     background: transparent;
     color: white;
-    padding: 12px 30px;
+    padding: 9px 22px;
     border: 2px solid white;
     border-radius: 50px;
     cursor: pointer;
     font-family: Verdana, Geneva, Tahoma, sans-serif;
     font-weight: bold;
-    font-size: 1rem;
+    font-size: 0.85rem;
     transition: all 0.3s ease;
-    animation: neon-pulse 2s infinite;
-    
 }
 
 .btn-homepage:hover {
@@ -46,6 +49,7 @@ img{
 
 .navigation{
     background-color: #191919;
+    padding: 10px 20px;
     display: flex;
     align-items: center;
 }
@@ -56,22 +60,23 @@ main{
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    /* 70px is the header, so the page only scrolls when the form needs it. */
+    min-height: calc(100vh - 70px);
+    padding: 40px 20px;
     color: white;
 }
 
 
 
 .login-container{
-    width: 350px;
-    padding: 40px;
+    width: 100%;
+    max-width: 400px;
+    padding: 36px 35px;
     background-color: #222;
     border-radius: 20px;
     /*The light glow effect*/
     border: 2px solid white;
-    box-shadow: 0 0 10px white,
-                0 0 20px white,
-                0 0 40px white;
+    box-shadow: 0 0 30px rgba(255,255,255,0.35);
     text-align: center;
     transition: all 0.4s ease;
 
@@ -104,8 +109,9 @@ label{
 
 input{
     width: 100%;
-    padding: 12px;
-    border: 2px solid black;
+    padding: 13px 14px;
+    border: 2px solid transparent;
+    border-radius: 10px;
     font-family: Verdana, Geneva, Tahoma, sans-serif;
     
     color: black;
@@ -121,6 +127,8 @@ input:focus{
 }
 
 .login-button{
+    width: 100%;
+    margin-top: 8px;
     background: transparent;
     color: white;
     padding: 12px 30px;
@@ -152,9 +160,20 @@ input:focus{
 
 @keyframes neon-pulse {
     0%, 100% {
-        box-shadow: 0 0 5px white, 0 0 10px white, 0 0 20px white;
+        box-shadow: 0 0 6px rgba(255,255,255,0.35);
     }
     50% {
-        box-shadow: 0 0 15px white, 0 0 30px white, 0 0 40px white;
+        box-shadow: 0 0 20px rgba(255,255,255,0.6);
     }
+}
+
+@media (max-width: 480px) {
+    .title { font-size: 1.5rem; }
+    .navigation { padding: 10px 14px; }
+    .btn-homepage { padding: 8px 16px; }
+    .login-container { padding: 28px 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
 }

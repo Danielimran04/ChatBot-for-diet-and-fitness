@@ -2,26 +2,26 @@ import nodemailer from 'nodemailer';
 
 const escape = text => text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-const page = (heading, body) => `<div style="background:#191d1b;padding:32px 16px;font-family:Arial,sans-serif"><div style="max-width:460px;margin:auto;background:#252b27;border-radius:14px;padding:28px;color:#f0f3ec;line-height:1.6"><p style="margin:0 0 18px;font-weight:bold;color:#c6f176">GoFit · Gym Bro</p><h1 style="margin:0 0 14px;font-size:22px">${heading}</h1>${body}</div></div>`;
+const page = (heading, body) => `<div style="background:#000;padding:32px 16px;font-family:Arial,sans-serif"><div style="max-width:460px;margin:auto;background:#191919;border:1px solid #888;border-radius:20px;padding:28px;color:#fff;line-height:1.6"><p style="margin:0 0 18px;font-weight:bold;color:#fff">GoFit · Gym Bro</p><h1 style="margin:0 0 14px;font-size:22px">${heading}</h1>${body}</div></div>`;
 
 export function codeEmail(to, code) {
   return {
     to,
-    subject: `${code} ialah kod pengesahan GoFit kau`,
-    text: `Kod pengesahan GoFit: ${code}\n\nKod ini tamat dalam 15 minit. Kalau bukan kau yang minta, abaikan emel ini.`,
-    html: page('Sahkan emel kau', `<p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:0 0 14px">${code}</p><p style="margin:0;color:#a8b4a9">Kod ini tamat dalam 15 minit. Kalau bukan kau yang minta, abaikan emel ini.</p>`)
+    subject: `${code} is your GoFit verification code`,
+    text: `Your GoFit verification code: ${code}\n\nThis code expires in 15 minutes. If you didn't ask for it, ignore this email.`,
+    html: page('Verify your email', `<p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:0 0 14px">${code}</p><p style="margin:0;color:#bbb">This code expires in 15 minutes. If you didn't ask for it, ignore this email.</p>`)
   };
 }
 
-const malaysiaTime = new Intl.DateTimeFormat('ms-MY', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true });
+const malaysiaTime = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true });
 
 export function reminderEmail({ email, username, title, eventAt }) {
   const when = malaysiaTime.format(eventAt);
   return {
     to: email,
     subject: `Gym time: ${title} — ${when}`,
-    text: `Bro ${username}, jangan lupa!\n\n${title}\n${when}\n\nSiapkan beg, botol air dan tuala. Jumpa kat gym!\n\nNak berhenti terima emel ini? Padam reminder dalam GoFit.`,
-    html: page(`Bro ${escape(username)}, jangan lupa!`, `<p style="margin:0 0 4px;font-size:18px;font-weight:bold">${escape(title)}</p><p style="margin:0 0 18px;color:#c6f176">${escape(when)}</p><p style="margin:0 0 18px">Siapkan beg, botol air dan tuala. Jumpa kat gym!</p><p style="margin:0;font-size:12px;color:#a8b4a9">Nak berhenti terima emel ini? Padam reminder dalam GoFit.</p>`)
+    text: `Bro ${username}, don't forget!\n\n${title}\n${when}\n\nPack your bag, water bottle and towel. See you at the gym!\n\nWant to stop these emails? Delete the reminder in GoFit.`,
+    html: page(`Bro ${escape(username)}, don't forget!`, `<p style="margin:0 0 4px;font-size:18px;font-weight:bold">${escape(title)}</p><p style="margin:0 0 18px;color:#fff">${escape(when)}</p><p style="margin:0 0 18px">Pack your bag, water bottle and towel. See you at the gym!</p><p style="margin:0;font-size:12px;color:#bbb">Want to stop these emails? Delete the reminder in GoFit.</p>`)
   };
 }
 
@@ -29,7 +29,7 @@ export function reminderEmail({ email, username, title, eventAt }) {
 export function gmailSender(env) {
   let transport;
   return async message => {
-    if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) throw Object.assign(new Error('Emel belum dikonfigurasi.'), { status: 503 });
+    if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) throw Object.assign(new Error('Email is not configured yet.'), { status: 503 });
     transport ??= nodemailer.createTransport({
       service: 'gmail',
       connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,

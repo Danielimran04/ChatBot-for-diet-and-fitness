@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { digest, hashPassword, verifyPassword, sessionToken, sessionCookie } from './auth.js';
 import { codeEmail } from './mail.js';
-import { listReminders, createReminder, sendDueReminders } from './reminders.js';
+import { loadReminders, savePlan, saveSession, deleteSession, sendDueReminders } from './reminders.js';
 
 const WEEK = 604800;
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -9,25 +9,25 @@ const json = (data, status = 200, headers = {}) => Response.json(data, { status,
 const redirect = (path, cookie) => new Response(null, { status: 303, headers: { Location: path, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) } });
 
 function text(value, max, label) {
-  if (typeof value !== 'string' || !value.trim() || value.length > max) fail(400, `${label} tidak sah.`);
+  if (typeof value !== 'string' || !value.trim() || value.length > max) fail(400, `${label} is not valid.`);
   return value.trim();
 }
 function emailAddress(value) {
   const email = text(value, 254, 'Email');
-  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) fail(400, 'Email tidak sah.');
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) fail(400, 'Email is not valid.');
   return email;
 }
 function uuid(value, label) {
-  if (typeof value !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) fail(400, `${label} tidak sah.`);
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) fail(400, `${label} is not valid.`);
   return value;
 }
 async function body(request) {
   const raw = await request.text();
-  if (raw.length > 20000) fail(413, 'Mesej terlalu panjang.');
+  if (raw.length > 20000) fail(413, 'Message is too long.');
   if (!request.headers.get('Content-Type')?.includes('application/json')) return Object.fromEntries(new URLSearchParams(raw));
   let data;
-  try { data = JSON.parse(raw); } catch { fail(400, 'Permintaan tidak sah.'); }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) fail(400, 'Permintaan tidak sah.');
+  try { data = JSON.parse(raw); } catch { fail(400, 'Invalid request.'); }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) fail(400, 'Invalid request.');
   return data;
 }
 function checkOrigin(request) {
@@ -35,7 +35,7 @@ function checkOrigin(request) {
   // Compare hosts only: behind Vercel's proxy the internal protocol can differ from the public one.
   const host = request.headers.get('X-Forwarded-Host') || request.headers.get('Host') || new URL(request.url).host;
   const foreign = origin && (!URL.canParse(origin) || new URL(origin).host !== host);
-  if (foreign || request.headers.get('Sec-Fetch-Site') === 'cross-site') fail(403, 'Permintaan tidak dibenarkan.');
+  if (foreign || request.headers.get('Sec-Fetch-Site') === 'cross-site') fail(403, 'Request not allowed.');
 }
 
 export function createApp({ db, reply, sendMail, env, now = () => new Date() }) {
@@ -45,15 +45,15 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
       `INSERT INTO rate_limits (key, count, expires_at) VALUES ($1, 1, $2::timestamptz)
        ON CONFLICT (key) DO UPDATE SET count = rate_limits.count + 1 RETURNING count`,
       [`${key}:${bucket}`, new Date((bucket + 1) * seconds * 1000).toISOString()]);
-    if (count > limit) fail(429, 'Terlalu banyak permintaan. Cuba lagi sebentar.');
+    if (count > limit) fail(429, 'Too many requests. Please try again shortly.');
   }
   async function currentUser(request) {
     const token = sessionToken(request);
-    if (!token) fail(401, 'Sila login untuk teruskan.');
+    if (!token) fail(401, 'Please log in to continue.');
     const [user] = await db.query(
       `SELECT u.id, u.username, u.email, u.email_verified_at IS NOT NULL AS email_verified
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()`, [await digest(token)]);
-    if (!user) fail(401, 'Sila login semula.');
+    if (!user) fail(401, 'Please log in again.');
     return user;
   }
   async function credentials(request) {
@@ -61,8 +61,8 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
     await throttle(`auth:${await digest(request.headers.get('X-Real-IP') || 'local')}`, 15, 300);
     const data = await body(request);
     const username = text(data.username, 40, 'Username');
-    if (!/^[\p{L}\p{N}_. -]{2,40}$/u.test(username)) fail(400, 'Username perlu 2–40 aksara huruf, nombor, ruang, titik atau garis.');
-    if (typeof data.password !== 'string' || !data.password || data.password.length > 128) fail(400, 'Password tidak sah.');
+    if (!/^[\p{L}\p{N}_. -]{2,40}$/u.test(username)) fail(400, 'Username must be 2–40 characters: letters, numbers, spaces, dots, dashes or underscores.');
+    if (typeof data.password !== 'string' || !data.password || data.password.length > 128) fail(400, 'Password is not valid.');
     return { data, username, password: data.password };
   }
   function recentMessages(userId, session, limit) {
@@ -83,18 +83,18 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
     },
     async 'POST /api/signup'(request) {
       const { data, username, password } = await credentials(request);
-      if (password.length < 8) fail(400, 'Password perlu sekurang-kurangnya 8 aksara.');
+      if (password.length < 8) fail(400, 'Password must be at least 8 characters.');
       if (password !== data.confirm_password) fail(400, 'Passwords do not match.');
       const created = await db.query(
         'INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) ON CONFLICT (username) DO NOTHING RETURNING id',
         [username, emailAddress(data.email), await hashPassword(password)]);
-      if (!created.length) fail(409, 'Username sudah digunakan.');
+      if (!created.length) fail(409, 'Username is already taken.');
       return redirect('/login?registered=1');
     },
     async 'POST /api/login'(request) {
       const { username, password } = await credentials(request);
       const [user] = await db.query('SELECT id, password_hash FROM users WHERE username = $1', [username]);
-      if (!user || !await verifyPassword(password, user.password_hash)) fail(401, 'Username atau password salah.');
+      if (!user || !await verifyPassword(password, user.password_hash)) fail(401, 'Incorrect username or password.');
       const token = randomBytes(32).toString('hex');
       await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3::timestamptz)',
         [await digest(token), user.id, new Date(Date.now() + WEEK * 1000).toISOString()]);
@@ -122,13 +122,13 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
       return json({ history: await db.query('SELECT session_id, title FROM chats WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100', [user.id]) });
     },
     async 'POST /api/load_chat'(user, request) {
-      const session = uuid((await body(request)).session_id, 'Sesi chat');
+      const session = uuid((await body(request)).session_id, 'Chat session');
       return json({ messages: await recentMessages(user.id, session, 200) });
     },
     async 'POST /api/chat'(user, request) {
       const data = await body(request);
-      const session = uuid(data.session_id, 'Sesi chat');
-      const message = text(data.message, 4000, 'Mesej');
+      const session = uuid(data.session_id, 'Chat session');
+      const message = text(data.message, 4000, 'Message');
       await throttle(`chat:${user.id}`, 20, 60);
       const context = (await recentMessages(user.id, session, 12)).map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
       const answer = await reply([...context, { role: 'user', content: message }]);
@@ -145,14 +145,20 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
       return json({ reply: answer });
     },
     async 'GET /api/reminders'(user) {
-      return json({ email: user.email, email_verified: user.email_verified, reminders: await listReminders(db, user.id) });
+      return json(await loadReminders(db, user, now()));
     },
-    async 'POST /api/reminders'(user, request) {
-      await createReminder(db, user, await body(request), now());
-      return json({ ok: true }, 201);
+    async 'POST /api/reminders/plan'(user, request) {
+      await savePlan(db, user, await body(request), now());
+      return json({ ok: true });
+    },
+    async 'POST /api/reminders/session'(user, request) {
+      const data = await body(request);
+      if (data.id) uuid(data.id, 'Session');
+      await saveSession(db, user, data, now());
+      return json({ ok: true });
     },
     async 'POST /api/reminders/delete'(user, request) {
-      await db.query('DELETE FROM reminders WHERE id = $1::uuid AND user_id = $2', [uuid((await body(request)).id, 'Reminder'), user.id]);
+      await deleteSession(db, user, uuid((await body(request)).id, 'Session'));
       return json({ ok: true });
     },
     async 'POST /api/email/code'(user, request) {
@@ -169,13 +175,13 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
       return json({ ok: true });
     },
     async 'POST /api/email/verify'(user, request) {
-      const code = text((await body(request)).code, 12, 'Kod');
+      const code = text((await body(request)).code, 12, 'Code');
       await throttle(`verify:${user.id}`, 10, 900);
       const updated = await db.query(
         `WITH used AS (DELETE FROM email_codes WHERE user_id = $1 AND code_hash = $2 AND expires_at > now() RETURNING email)
          UPDATE users SET email = used.email, email_verified_at = now() FROM used WHERE users.id = $1 RETURNING users.id`,
         [user.id, await digest(`${user.id}:${code}`)]);
-      if (!updated.length) fail(400, 'Kod salah atau dah tamat.');
+      if (!updated.length) fail(400, 'That code is wrong or has expired.');
       return json({ ok: true });
     }
   };
@@ -194,7 +200,7 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
         return paths.has(path) ? json({ detail: 'Method not allowed' }, 405) : json({ detail: 'Not found' }, 404);
       } catch (error) {
         // Never return driver errors, connection strings or credentials to the browser.
-        const detail = error.status ? error.message : 'Server tak dapat dihubungi sekarang. Cuba lagi sebentar.';
+        const detail = error.status ? error.message : 'The server is unavailable right now. Please try again shortly.';
         if (!error.status) console.error(JSON.stringify({ event: 'request_failed', path, type: error.code || error.name }));
         if (isForm) return redirect(`${path.slice(4)}?error=${encodeURIComponent(detail)}`);
         return json({ detail }, error.status || 503);

@@ -19,16 +19,16 @@ export function groqReply(env, fetcher = fetch) {
     signal: AbortSignal.timeout(25_000)
   });
   return async messages => {
-    if (!env.API_KEY) fail(503, 'AI belum dikonfigurasi.');
+    if (!env.API_KEY) fail(503, 'The AI is not configured yet.');
     let response;
     for (const model of models) {
       response = await ask(model, messages);
       if (response.status !== 429) break;
     }
-    if (response.status === 429) fail(429, 'Gym Bro sibuk sekarang. Cuba lagi sebentar.');
-    if (!response.ok) fail(502, 'AI tak dapat membalas sekarang. Cuba lagi.');
+    if (response.status === 429) fail(429, 'Gym Bro is busy right now. Please try again shortly.');
+    if (!response.ok) fail(502, "Gym Bro can't reply right now. Please try again.");
     const text = (await response.json()).choices?.[0]?.message?.content?.trim();
-    if (!text) fail(502, 'AI memberi balasan kosong. Cuba lagi.');
+    if (!text) fail(502, 'Gym Bro sent an empty reply. Please try again.');
     return text;
   };
 }

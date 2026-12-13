@@ -2,7 +2,8 @@
 const OFFSET = 8 * 3600_000;
 const DAY = 24 * 3600_000;
 
-const localDate = instant => new Date(instant.getTime() + OFFSET).toISOString().slice(0, 10);
+/** Malaysia calendar date of an instant, as "YYYY-MM-DD". */
+export const localDate = instant => new Date(instant.getTime() + OFFSET).toISOString().slice(0, 10);
 const weekday = instant => new Date(instant.getTime() + OFFSET).getUTCDay();
 
 /** Parse Malaysia-time "YYYY-MM-DD" + "HH:MM"; null when it is not a real date or time. */
@@ -13,14 +14,20 @@ export function eventAt(date, time) {
   return !Number.isNaN(instant.getTime()) && localDate(instant) === date ? instant : null;
 }
 
-/** First gym session strictly after `after`, or null when a one-off has passed. */
-export function nextEvent({ date, time, days }, after) {
-  const first = eventAt(date, time);
-  if (!days.length) return first > after ? first : null;
-  const start = Math.max(first.getTime(), eventAt(localDate(after), time).getTime());
+function nextOnDay(day, time, after) {
+  const today = eventAt(localDate(after), time).getTime();
   for (let i = 0; i <= 7; i++) {
-    const candidate = new Date(start + i * DAY);
-    if (candidate > after && days.includes(weekday(candidate))) return candidate;
+    const candidate = new Date(today + i * DAY);
+    if (candidate > after && weekday(candidate) === day) return candidate;
   }
-  return null;
+}
+
+/**
+ * First weekly session strictly after `after`. Sessions from breakFrom up to, but not
+ * including, breakUntil are skipped: breakUntil is the first day back.
+ */
+export function nextWeekly({ day, time, breakFrom, breakUntil }, after) {
+  const next = nextOnDay(day, time, after);
+  const onBreak = breakFrom && breakUntil && localDate(next) >= breakFrom && localDate(next) < breakUntil;
+  return onBreak ? nextOnDay(day, time, new Date(eventAt(breakUntil, '00:00').getTime() - 1)) : next;
 }

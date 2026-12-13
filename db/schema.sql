@@ -48,15 +48,14 @@ CREATE TABLE IF NOT EXISTS email_codes (
   expires_at timestamptz NOT NULL
 );
 
--- start_date and gym_time are Malaysia time. days: 0 = Sunday to 6 = Saturday, empty = one-off.
--- notify_at is when the next email is due. NULL means the reminder is finished.
+-- Dates and times are Malaysia time. plan_day is one weekday of the weekly plan (0 = Sunday to 6 = Saturday),
+-- or NULL for a one-time session on start_date. notify_at is when the next email is due, NULL when none is.
 CREATE TABLE IF NOT EXISTS reminders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id integer NOT NULL REFERENCES users ON DELETE CASCADE,
   title text NOT NULL,
   start_date date NOT NULL,
   gym_time time NOT NULL,
-  days integer[] NOT NULL DEFAULT '{}',
   lead_minutes integer NOT NULL,
   next_event_at timestamptz NOT NULL,
   notify_at timestamptz,
@@ -65,5 +64,14 @@ CREATE TABLE IF NOT EXISTS reminders (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Added with the weekly plan. sent_for is the session the last email was about.
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS plan_day integer CHECK (plan_day BETWEEN 0 AND 6);
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS rest boolean NOT NULL DEFAULT false;
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS sent_for timestamptz;
+
+-- A break pauses the weekly plan. break_until is the first day back.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS break_from date;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS break_until date;
+
 CREATE INDEX IF NOT EXISTS reminders_due_idx ON reminders (notify_at) WHERE notify_at IS NOT NULL;
-CREATE INDEX IF NOT EXISTS reminders_user_idx ON reminders (user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS reminders_plan_idx ON reminders (user_id, plan_day);

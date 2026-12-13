@@ -52,7 +52,7 @@ test('mobile layout fits and history is keyboard accessible', async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#history-toggle').click();
   await page.getByRole('button', { name: 'Build a workout plan' }).click();
-  await expect(page.locator('#user-input')).toHaveValue(/workout beginner/);
+  await expect(page.locator('#user-input')).toHaveValue(/beginner workout/);
   await page.screenshot({ path: 'test-results/chat-mobile.png', fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: 'test-results/chat-desktop.png', fullPage: true });

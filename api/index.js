@@ -7,7 +7,7 @@ const { env } = process;
 let sql;
 const db = {
   query(text, params = []) {
-    if (!env.DATABASE_URL) throw Object.assign(new Error('Database belum dikonfigurasi.'), { status: 503 });
+    if (!env.DATABASE_URL) throw Object.assign(new Error('The database is not configured yet.'), { status: 503 });
     sql ??= neon(env.DATABASE_URL);
     return sql.query(text, params);
   }
