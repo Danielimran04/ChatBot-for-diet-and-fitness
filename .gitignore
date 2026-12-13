@@ -1,1 +1,16 @@
 .env
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+node_modules/
+dist/
+.wrangler/
+__pycache__/
+playwright-report/
+test-results/
+.data/
+.vercel/
+
+.vercel
+.env*
+!.env.example

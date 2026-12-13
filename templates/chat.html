@@ -1,58 +1,52 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gym Bro Chat</title>
-    <link rel="stylesheet" href="/static/chat.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#191d1b"><title>Gym Bro · GoFit Coach</title>
+<link rel="stylesheet" href="/static/chat.css">
 </head>
 <body>
-
 <div class="main-container">
-    
-    <div class="sidebar">
-        <div class="logo-section">
-            <img src="/static/image/Logo company.png" alt="Logo">
-            <h2>GoFit</h2>
-        </div>
-        
-        <button class="new-chat-btn" onclick="startNewChat()">
-            <i class="fas fa-plus"></i> New Chat
-        </button>
-
-        <div class="history-list" id="history-container">
-            <p class="history-title">Your History</p>
-            </div>
-
-        <div class="user-profile">
-            <div class="user-info">
-                <i class="fas fa-user-circle"></i>
-                <span id="display-username">User</span>
-            </div>
-            <a href="/" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
-        </div>
-    </div>
-
-    <div class="chat-area">
-        <div class="messages-container" id="chat-box">
-            <div class="message bot">
-                <div class="avatar"><i class="fas fa-robot"></i></div>
-                <div class="text">Apa macam bro? Ready to lift? 💪</div>
-            </div>
-        </div>
-
-        <div class="input-area">
-            <div class="input-wrapper">
-                <input type="text" id="user-input" placeholder="Ask Gym Bro (English/Malay)..." autocomplete="off">
-                <button onclick="sendMessage()" id="send-btn"><i class="fas fa-paper-plane"></i></button>
-            </div>
-            <p class="disclaimer">Gym Bro AI can make mistakes. Always check your form!</p>
-        </div>
-    </div>
+<aside class="sidebar" id="sidebar" aria-label="Chat history">
+<a class="logo-section" href="/"><img src="/static/image/Logo company.png" alt="GoFit" width="40" height="40"><span>GoFit<span class="brand-dot">.</span></span></a>
+<button class="new-chat-btn" onclick="startNewChat()"><span aria-hidden="true">＋</span> New conversation</button>
+<button id="reminder-open" class="reminder-btn" type="button" aria-haspopup="dialog"><span aria-hidden="true">◷</span> Gym reminders</button>
+<p class="history-title">YOUR CONVERSATIONS</p><div class="history-list" id="history-container"></div>
+<div class="sidebar-note"><span class="status-dot" aria-hidden="true"></span> Small steps. Stronger you.</div>
+<div class="user-profile"><div class="user-info"><span class="profile-icon" aria-hidden="true">Y</span><span id="display-username">Your account</span></div><button id="logout-btn" class="logout-btn" type="button">Log out</button></div>
+</aside>
+<main class="chat-area">
+<header class="chat-header"><div class="header-left"><button id="history-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle conversation history">☰</button><div><h1>Gym Bro <span>AI COACH</span></h1><p>Your goals. Your pace. Your coach.</p></div></div><span class="header-tag">LET’S GET STRONGER</span></header>
+<div class="messages-container" id="chat-box" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions" aria-busy="false"></div>
+<div class="input-area">
+<div class="prompt-suggestions" aria-label="Suggested questions">
+<button type="button" data-prompt="Boleh cadangkan workout beginner 3 hari seminggu?">Build a workout plan <span aria-hidden="true">↗</span></button>
+<button type="button" data-prompt="Cadangkan makanan Malaysia tinggi protein yang bajet.">Eat better on a budget <span aria-hidden="true">↗</span></button>
+<button type="button" data-prompt="Macam mana nak recovery selepas leg day?">Recover smarter <span aria-hidden="true">↗</span></button>
 </div>
-
-<script src="/static/chat.js?v=2"></script>
-
-</body>
-</html>
+<div class="chat-error" id="chat-error" role="alert" hidden><span id="error-text"></span><button type="button" id="retry-btn">Try again</button></div>
+<form id="chat-form" class="input-wrapper"><label class="sr-only" for="user-input">Ask Gym Bro</label><textarea id="user-input" rows="1" maxlength="4000" placeholder="Ask about your next rep, meal, or goal…" autocomplete="off"></textarea><button type="submit" id="send-btn" aria-label="Send message"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15"/></svg></button></form>
+<p class="disclaimer">AI guidance can be inaccurate. Listen to your body. <span>Enter to send · Shift + Enter for a new line</span></p>
+</div></main></div>
+<dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-heading">
+<div class="dialog-head"><div><h2 id="reminder-heading">Gym reminders</h2><p>Get an email before every session. Malaysia time.</p></div><button type="button" id="reminder-close" class="dialog-close" aria-label="Close">✕</button></div>
+<p id="reminder-notice" class="reminder-notice" role="status" hidden></p>
+<section id="email-section" hidden>
+<form id="email-form"><label for="reminder-email">Send reminders to</label><div class="field-row"><input type="email" id="reminder-email" maxlength="254" autocomplete="email" required><button type="submit" class="secondary-btn">Send code</button></div></form>
+<form id="code-form" hidden><label for="email-code">6-digit code from your inbox</label><div class="field-row"><input type="text" id="email-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button type="submit" class="primary-btn">Verify</button></div></form>
+</section>
+<section id="reminder-section" hidden>
+<p class="email-line">Emails go to <strong id="verified-email"></strong> <button type="button" id="change-email" class="link-btn">Change</button></p>
+<form id="reminder-form">
+<label for="reminder-title">Session</label><input type="text" id="reminder-title" maxlength="60" value="Gym session" required>
+<div class="field-grid"><div><label for="reminder-date">Start date</label><input type="date" id="reminder-date" required></div><div><label for="reminder-time">Gym time</label><input type="time" id="reminder-time" value="18:00" required></div></div>
+<fieldset><legend>Repeat on <span>(leave empty for one time only)</span></legend><div class="day-picker" id="day-picker"></div></fieldset>
+<label for="reminder-lead">Email me</label><select id="reminder-lead"><option value="30">30 minutes before</option><option value="60" selected>1 hour before</option><option value="120">2 hours before</option><option value="720">12 hours before</option></select>
+<button type="submit" class="primary-btn">Set reminder</button>
+</form>
+<ul id="reminder-list" class="reminder-list" aria-label="Your reminders"></ul>
+</section>
+</dialog>
+<script src="/static/chat.js" defer></script>
+<script src="/static/reminders.js" defer></script>
+</body></html>

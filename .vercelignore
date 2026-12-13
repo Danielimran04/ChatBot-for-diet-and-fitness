@@ -1,0 +1,17 @@
+.env
+.env.*
+.dev.vars*
+.data
+.git
+.wrangler
+node_modules
+dist
+tests
+test-results
+playwright-report
+__pycache__
+# Old backends: uploading main.py could make Vercel treat this as a Python app.
+main.py
+requirements.txt
+worker
+wrangler.jsonc

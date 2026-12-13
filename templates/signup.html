@@ -18,34 +18,36 @@
 <main>
 <div class="signup-container">
         <h2>GYM BRO SIGN UP</h2>
-        <form action="/signup" method="post">
+        <p id="auth-notice" role="status" hidden style="color:#d2edab;line-height:1.6"></p>
+        <form action="/api/signup" method="post">
 
             <div class="input-group">
                 <label for="username">Username</label>
-                <input type="text" id="username" name="username" required>
+                <input type="text" id="username" name="username" minlength="2" maxlength="40" autocomplete="username" required>
             </div>
 
             <div class="input-group">
                 <label for="email">Email</label>
-                <input type="email" id="email" name="email" required>
+                <input type="email" id="email" name="email" maxlength="254" autocomplete="email" required>
             </div>
 
             <div class="input-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" required>
+                <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
             </div>
 
             <div class="input-group">
                 <label for="confirm_password">Confirm Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" required>
+                <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
             </div>
 
             <button type="submit" class="signup-button">SIGN UP</button>
         </form>
         
-        <a href="login.html" class="login">Already have an account? Login</a>
+        <a href="/login" class="login">Already have an account? Login</a>
     </div>
 </main>
     
+<script src="/static/auth.js" defer></script>
 </body>
 </html>
