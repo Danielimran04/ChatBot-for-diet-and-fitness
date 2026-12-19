@@ -22,7 +22,7 @@ if (env.DATABASE_URL) {
 const printMail = async mail => console.log(`\n[GMAIL_USER not set, email printed instead]\nTo: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`);
 const app = createApp({ db, reply: groqReply(env), sendMail: env.GMAIL_USER ? gmailSender(env) : printMail, env });
 
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json' };
 const port = Number(env.PORT || 3000);
 
 createServer(async (req, res) => {

@@ -6,7 +6,7 @@ Chatbot fitness dan pemakanan dengan reminder gym melalui emel.
 
 | Bahagian | Teknologi | Lokasi |
 |---|---|---|
-| Frontend | HTML/CSS/JS | `frontend/` (dibina ke `frontend/dist/`) |
+| Frontend | React + TypeScript + Vite + GSAP | `frontend/` (dibina ke `frontend/dist/`) |
 | Backend | Vercel Function | `api/index.js` → `backend/src/app.js` |
 | Database | Neon Postgres | `backend/database/schema.sql` |
 | AI | Groq | `backend/src/ai/` |
@@ -27,10 +27,14 @@ Buka http://127.0.0.1:3000. Hanya `API_KEY` (Groq) diperlukan untuk chat. Tanpa 
 
 | Arahan | Fungsi |
 |---|---|
-| `npm run dev` | Jalankan di laptop |
+| `npm run dev` | Jalankan website penuh di laptop |
+| `npm run dev:ui` | Edit frontend dengan hot reload (hidupkan `npm run dev` juga) |
+| `npm run typecheck` | Semak ralat TypeScript |
 | `npm test` | Test backend |
-| `npm run test:browser` | Test UI (Firefox) |
+| `npm run test:browser` | Test UI dalam Firefox: fungsi, 11 saiz skrin, mod gelap |
 | `npm run db:setup` | Cipta table di Neon |
 | `npm run deploy` | Deploy ke Vercel production |
 
-`backend/legacy/` ialah kod lama (Python dan Cloudflare) yang tak digunakan lagi.
+## Kredit
+
+Rupa dan animasi homepage berdasarkan *Fuelplate Recipes Template* oleh Kedhareswer Naidu (lesen MIT, lihat `frontend/src/components/landing/NOTICE-fuelplate-template.txt`). Gambar dari Unsplash.

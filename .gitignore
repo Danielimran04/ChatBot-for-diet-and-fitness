@@ -1,10 +1,6 @@
 .env
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
 node_modules/
 frontend/dist/
-.wrangler/
 __pycache__/
 playwright-report/
 frontend/tests/results/

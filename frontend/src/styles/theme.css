@@ -1,0 +1,96 @@
+/*
+  GoFit design tokens, shared by every page (landing, login, signup, chat).
+  Change a colour here and the whole site follows.
+  Look: warm paper background, editorial serif headings, sage green accent (Fuelplate template style).
+*/
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/inter/index.css';
+
+:root {
+  --fpt-bg: #f3f1eb;
+  --fpt-surface: #ebe8df;
+  --fpt-card: #fbfaf6;
+  --fpt-ink: #1b1d18;
+  --fpt-muted: #666860;
+  --fpt-line: rgba(27, 29, 24, 0.12);
+  --fpt-peach: #f8e2d1;
+  --fpt-sage: #e0e9d1;
+  --fpt-sky: #dce6f9;
+  --fpt-accent: #2f5b3c;
+  --fpt-soft: #d6e5c8;
+  --fpt-danger: #b3321f;
+  --fpt-shadow: 0 1px 2px rgba(27, 29, 24, 0.06), 0 12px 32px -12px rgba(27, 29, 24, 0.18);
+  --fpt-serif: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --fpt-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* page width and the shared breakpoints: 480 phone, 720 phone/tablet menu, 960 tablet, 1440 large screens */
+  --fpt-page: 1180px;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --fpt-bg: #11130f;
+  --fpt-surface: #191c16;
+  --fpt-card: #1f231c;
+  --fpt-ink: #efede4;
+  --fpt-muted: #a8aa9c;
+  --fpt-line: rgba(239, 237, 228, 0.12);
+  --fpt-peach: #33251c;
+  --fpt-sage: #1f2a1b;
+  --fpt-sky: #1a2334;
+  --fpt-accent: #4a8359;
+  --fpt-soft: #223024;
+  --fpt-danger: #ff8a78;
+  --fpt-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--fpt-bg);
+  color: var(--fpt-ink);
+  font-family: var(--fpt-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+img, svg { max-width: 100%; }
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--fpt-accent);
+  outline-offset: 3px;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* shared buttons (also used by landing, auth, chat) */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px;
+  font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.25s, box-shadow 0.25s, opacity 0.2s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn-accent { background: var(--fpt-accent); color: #fff; box-shadow: 0 8px 20px -10px var(--fpt-accent); }
+.btn-ghost { background: var(--fpt-card); color: var(--fpt-ink); box-shadow: inset 0 0 0 1px var(--fpt-line); }
+.btn-quiet { background: transparent; color: var(--fpt-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 36px; padding: 0 8px; }
+.iconbtn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; transition: background 0.2s;
+}
+.iconbtn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

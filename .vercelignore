@@ -1,10 +1,8 @@
 .env
 .env.*
 backend/.env.example
-.dev.vars*
 backend/.data
 .git
-.wrangler
 node_modules
 frontend/dist
 frontend/tests
@@ -12,5 +10,3 @@ backend/tests
 frontend/tests/results
 playwright-report
 __pycache__
-# Old backends (Python / Cloudflare) are not part of the live site.
-backend/legacy
