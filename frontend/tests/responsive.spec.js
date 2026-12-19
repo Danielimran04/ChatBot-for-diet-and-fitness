@@ -22,7 +22,7 @@ const shot = (page, name, page_) => page.screenshot({ path: `frontend/tests/resu
 
 async function chatMocks(context, page) {
   await context.addCookies([{ name: 'gofit_session', value: 'a'.repeat(64), domain: '127.0.0.1', path: '/' }]);
-  await page.route('**/api/me', route => route.fulfill({ json: { username: 'Test Athlete' } }));
+  await page.route('**/api/me', route => route.fulfill({ json: { username: 'Test Athlete', email: 'athlete@example.com', email_verified: true, created_at: '2026-12-15T12:00:00Z' } }));
   await page.route('**/api/get_history', route => route.fulfill({ json: { history: [
     { session_id: '11111111-1111-4111-8111-111111111111', title: 'Beginner workout for 3 days a week' },
     { session_id: '22222222-2222-4222-8222-222222222222', title: 'High-protein Malaysian food on a budget' }
@@ -89,7 +89,31 @@ for (const [name, width, height] of SIZES) {
       await shot(page, name, 'reminders');
       await page.getByRole('button', { name: 'Save plan' }).scrollIntoViewIfNeeded();
       await expect(page.getByRole('button', { name: 'Save plan' })).toBeInViewport();
+      // the title bar sticks, so the ✕ is still reachable at the bottom of a long window, and Cancel is there too
+      await expect(page.locator('#reminder-close')).toBeInViewport();
+      await expect(page.locator('#plan-cancel')).toBeInViewport();
       await shot(page, name, 'reminders-bottom');
+      await page.locator('#plan-cancel').click();
+      await expect(page.locator('#reminder-dialog')).toBeHidden();
+
+      // the profile window
+      if (width <= 960) await page.locator('#history-toggle').click();
+      await page.locator('#profile-open').click();
+      await expect(page.locator('#profile-dialog')).toBeVisible();
+      await expect(page.locator('#profile-name')).toHaveText('Test Athlete');
+      expect(await page.locator('#profile-dialog').evaluate(d => d.scrollWidth <= d.clientWidth)).toBe(true);
+      await shot(page, name, 'profile');
+      await page.locator('#profile-close').click();
+      await expect(page.locator('#profile-dialog')).toBeHidden();
+
+      // laptops and bigger: hide the sidebar for a full-width chat
+      if (width > 960) {
+        await page.locator('#sidebar-collapse').click();
+        await expect(page.locator('.sidebar')).toBeHidden();
+        await expect(page.locator('#user-input')).toBeInViewport();
+        expect(await noSideScroll(page)).toBe(true);
+        await shot(page, name, 'chat-full-width');
+      }
     });
   });
 }

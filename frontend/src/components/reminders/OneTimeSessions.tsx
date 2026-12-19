@@ -35,7 +35,7 @@ export function OneTimeSessions({ sessions, tools, resetSignal }: Props) {
   });
 
   return (
-    <details className="one-time">
+    <details className="fold">
       <summary>One-time sessions<span id="session-count">{sessions.length ? ` (${sessions.length})` : ''}</span></summary>
       <ul id="session-list" className="reminder-list" aria-label="One-time sessions">
         {sessions.map(s => (

@@ -38,7 +38,7 @@ function checkOrigin(request) {
   if (foreign || request.headers.get('Sec-Fetch-Site') === 'cross-site') fail(403, 'Request not allowed.');
 }
 
-export function createApp({ db, reply, sendMail, env, now = () => new Date() }) {
+export function createApp({ db, reply, replyStream, sendMail, env, now = () => new Date() }) {
   async function throttle(key, limit, seconds) {
     const bucket = Math.floor(Date.now() / (seconds * 1000));
     const [{ count }] = await db.query(
@@ -51,7 +51,7 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
     const token = sessionToken(request);
     if (!token) fail(401, 'Please log in to continue.');
     const [user] = await db.query(
-      `SELECT u.id, u.username, u.email, u.email_verified_at IS NOT NULL AS email_verified
+      `SELECT u.id, u.username, u.email, u.created_at, u.email_verified_at IS NOT NULL AS email_verified
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()`, [await digest(token)]);
     if (!user) fail(401, 'Please log in again.');
     return user;
@@ -70,6 +70,59 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
       `SELECT sender, text FROM (
          SELECT id, sender, text FROM messages WHERE user_id = $1 AND session_id = $2::uuid ORDER BY id DESC LIMIT $3
        ) recent ORDER BY id`, [userId, session, limit]);
+  }
+
+  /** Saves a question and its answer together, so a chat is never stored with only half of the exchange. */
+  function saveExchange(user, session, message, answer) {
+    const title = message.slice(0, 50) + (message.length > 50 ? '…' : '');
+    return db.query(
+      `WITH chat AS (
+         INSERT INTO chats (user_id, session_id, title) VALUES ($1, $2::uuid, $3)
+         ON CONFLICT (user_id, session_id) DO UPDATE SET updated_at = now() RETURNING user_id, session_id)
+       INSERT INTO messages (user_id, session_id, sender, text)
+       SELECT chat.user_id, chat.session_id, m.sender, m.text
+       FROM chat, (VALUES (1, 'user', $4::text), (2, 'bot', $5::text)) AS m(position, sender, text)
+       ORDER BY m.position`, [user.id, session, title, message, answer]);
+  }
+
+  /**
+   * The answer as a stream of plain text, so the browser can show it while it is still being written.
+   * Anything that goes wrong before the first piece (busy, not configured) is thrown here and becomes a
+   * normal JSON error. The exchange is saved once the whole answer has arrived.
+   */
+  async function streamChat(user, session, message, messages) {
+    const pieces = replyStream(messages)[Symbol.asyncIterator]();
+    let first;
+    do {
+      first = await pieces.next();
+      if (first.done) fail(502, 'Gym Bro sent an empty reply. Please try again.');
+    } while (!first.value.trimStart());
+    let answer = first.value.trimStart();
+    const encoder = new TextEncoder();
+    let cancelled = false;
+    const body = new ReadableStream({
+      async start(controller) {
+        try {
+          controller.enqueue(encoder.encode(answer));
+          for (;;) {
+            const next = await pieces.next();
+            if (next.done || cancelled) break;
+            answer += next.value;
+            controller.enqueue(encoder.encode(next.value));
+          }
+          if (cancelled) return;
+          await saveExchange(user, session, message, answer.trim());
+          controller.close();
+        } catch (error) {
+          if (!cancelled) {
+            console.error(JSON.stringify({ event: 'stream_failed', type: error.code || error.name }));
+            controller.error(error);
+          }
+        }
+      },
+      cancel() { cancelled = true; pieces.return?.(); }
+    });
+    return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' } });
   }
 
   const publicRoutes = {
@@ -112,7 +165,7 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
 
   const userRoutes = {
     async 'GET /api/me'(user) {
-      return json({ username: user.username });
+      return json({ username: user.username, email: user.email, email_verified: user.email_verified, created_at: user.created_at });
     },
     async 'POST /api/logout'(user, request) {
       await db.query('DELETE FROM sessions WHERE token_hash = $1', [await digest(sessionToken(request))]);
@@ -131,17 +184,11 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
       const message = text(data.message, 4000, 'Message');
       await throttle(`chat:${user.id}`, 20, 60);
       const context = (await recentMessages(user.id, session, 12)).map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
-      const answer = await reply([...context, { role: 'user', content: message }]);
-      const title = message.slice(0, 50) + (message.length > 50 ? '…' : '');
-      // One statement, so a chat is never saved without both halves of the exchange.
-      await db.query(
-        `WITH chat AS (
-           INSERT INTO chats (user_id, session_id, title) VALUES ($1, $2::uuid, $3)
-           ON CONFLICT (user_id, session_id) DO UPDATE SET updated_at = now() RETURNING user_id, session_id)
-         INSERT INTO messages (user_id, session_id, sender, text)
-         SELECT chat.user_id, chat.session_id, m.sender, m.text
-         FROM chat, (VALUES (1, 'user', $4::text), (2, 'bot', $5::text)) AS m(position, sender, text)
-         ORDER BY m.position`, [user.id, session, title, message, answer]);
+      const messages = [...context, { role: 'user', content: message }];
+      // The browser asks for a stream with { stream: true }; without it (or without a streaming AI) the answer comes as JSON.
+      if (data.stream === true && replyStream) return streamChat(user, session, message, messages);
+      const answer = await reply(messages);
+      await saveExchange(user, session, message, answer);
       return json({ reply: answer });
     },
     async 'GET /api/reminders'(user) {
@@ -159,6 +206,20 @@ export function createApp({ db, reply, sendMail, env, now = () => new Date() }) 
     },
     async 'POST /api/reminders/delete'(user, request) {
       await deleteSession(db, user, uuid((await body(request)).id, 'Session'));
+      return json({ ok: true });
+    },
+    async 'POST /api/password'(user, request) {
+      const data = await body(request);
+      await throttle(`password:${user.id}`, 5, 900);
+      const next = data.new_password;
+      if (typeof next !== 'string' || next.length < 8 || next.length > 128) fail(400, 'New password must be 8 to 128 characters.');
+      if (next !== data.confirm_password) fail(400, 'Passwords do not match.');
+      const [row] = await db.query('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+      // 400, not 401: a 401 makes the browser think the login has expired and sends the user to /login.
+      if (typeof data.current_password !== 'string' || !await verifyPassword(data.current_password, row.password_hash)) fail(400, 'Current password is incorrect.');
+      await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, await hashPassword(next)]);
+      // Every other device is logged out; this one stays logged in.
+      await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [user.id, await digest(sessionToken(request))]);
       return json({ ok: true });
     },
     async 'POST /api/email/code'(user, request) {

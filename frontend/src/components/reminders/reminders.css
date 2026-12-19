@@ -1,29 +1,4 @@
-/* Gym reminders dialog. A phone shows it full screen; tablets and bigger show a card in the middle. */
-body:has(dialog[open]) { overflow: hidden; }
-.reminder-dialog {
-  width: min(660px, calc(100vw - 24px)); max-height: min(90dvh, 920px); padding: 0; border: 0; border-radius: 28px; overflow: auto; overscroll-behavior: contain;
-  background: var(--fpt-bg); color: var(--fpt-ink); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.6);
-}
-.reminder-dialog::backdrop { background: rgba(12, 12, 8, 0.5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-.reminder-dialog[open] { animation: rem-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes rem-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
-.dialog-body { padding: 26px 26px 30px; }
-.dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 8px; }
-.dialog-head h2 { margin: 0; font-family: var(--fpt-serif); font-weight: 400; font-size: 38px; line-height: 1; letter-spacing: -0.02em; }
-.dialog-head p { margin: 8px 0 0; color: var(--fpt-muted); font-size: 14px; max-width: 46ch; }
-.reminder-dialog h3 { margin: 4px 0 10px; font-family: var(--fpt-serif); font-weight: 400; font-size: 26px; letter-spacing: -0.01em; }
-.reminder-notice { margin: 12px 0; padding: 12px 14px; border-radius: 14px; font-size: 14px; background: var(--fpt-sage); }
-.reminder-notice.is-error { background: color-mix(in srgb, var(--fpt-danger) 14%, var(--fpt-card)); color: var(--fpt-danger); }
-.reminder-dialog label { display: block; margin: 16px 0 6px; font-size: 13px; font-weight: 500; }
-.reminder-dialog input[type='text'], .reminder-dialog input[type='email'], .reminder-dialog input[type='time'], .reminder-dialog input[type='date'], .reminder-dialog select {
-  width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; font-size: 16px; background: var(--fpt-card); color: var(--fpt-ink); box-shadow: inset 0 0 0 1px var(--fpt-line);
-}
-.reminder-dialog input:focus, .reminder-dialog select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--fpt-accent); }
-.reminder-dialog select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 38px; }
-.field-row { display: flex; gap: 8px; }
-.field-row input { flex: 1; min-width: 0; }
-.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.field-grid > div > label { margin-top: 16px; }
+/* Gym reminders: the parts specific to the plan (the window itself is in ../dialog/dialog.css). */
 .email-line { margin: 14px 0 0; font-size: 14px; color: var(--fpt-muted); }
 .email-line strong { color: var(--fpt-ink); }
 .plan-status { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--fpt-surface); font-size: 14px; }
@@ -35,7 +10,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .plan-rest { display: none; color: var(--fpt-muted); font-size: 14px; }
 .plan-row.is-rest .plan-fields { display: none; }
 .plan-row.is-rest .plan-rest { display: block; }
-.reminder-dialog .switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; margin: 0 !important; }
+.modal .switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; margin: 0 !important; }
 .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
 .switch-track { position: relative; flex: none; width: 46px; height: 26px; border-radius: 99px; background: color-mix(in srgb, var(--fpt-ink) 22%, transparent); transition: background 0.25s; }
 .switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
@@ -43,17 +18,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .switch input:checked + .switch-track::after { transform: translateX(20px); }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--fpt-accent); outline-offset: 3px; }
 .switch-label { min-width: 34px; font-size: 13px; font-weight: 500; }
-.check-row { display: flex !important; align-items: center; gap: 10px; min-height: 44px; font-size: 14px !important; font-weight: 400 !important; cursor: pointer; }
-.check-row input { width: 20px; height: 20px; accent-color: var(--fpt-accent); }
-#plan-form > .btn[type='submit'], #session-form .field-row .btn { margin-top: 16px; }
-#plan-form > .btn[type='submit'] { width: 100%; }
-.one-time { margin-top: 22px; border-radius: 18px; background: var(--fpt-surface); }
-.one-time summary { min-height: 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; cursor: pointer; list-style: none; }
-.one-time summary::-webkit-details-marker { display: none; }
-.one-time summary::after { content: '+'; font-size: 20px; color: var(--fpt-muted); }
-.one-time[open] summary::after { content: '–'; }
-.one-time > :not(summary) { margin-inline: 18px; }
-.one-time #session-form { margin-bottom: 18px; }
+.turn-off { margin-top: 14px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--fpt-danger) 10%, var(--fpt-card)); display: grid; gap: 10px; font-size: 14px; }
+.turn-off p { margin: 0; }
 .reminder-list { display: grid; gap: 8px; padding: 0; margin-top: 4px !important; margin-bottom: 8px !important; list-style: none; }
 .reminder-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--fpt-card); }
 .reminder-list li > div:first-child { min-width: 0; display: grid; }
@@ -62,11 +28,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .item-actions { display: flex; flex: none; gap: 2px; }
 
 @media (max-width: 600px) {
-  .reminder-dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
-  .dialog-body { padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
-  .dialog-head h2 { font-size: 34px; }
   .plan-row { grid-template-columns: minmax(0, 1fr) auto; }
   .plan-fields, .plan-rest { grid-column: 1 / -1; }
   .plan-fields { grid-template-columns: minmax(0, 1fr) 140px; }
 }
-@media (max-width: 400px) { .field-grid { grid-template-columns: 1fr; } .field-row { flex-direction: column; } .field-row .btn { width: 100%; } }
+#session-form .field-row { margin-top: 16px; }

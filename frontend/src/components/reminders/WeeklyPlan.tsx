@@ -20,7 +20,7 @@ function planStatus(plan: Plan | null, sessions: Session[]) {
 }
 
 /** The seven-day plan: a Gym/Rest switch, a session name and a time for each day, plus an optional break. */
-export function WeeklyPlan({ plan, sessions, tools }: { plan: Plan | null; sessions: Session[]; tools: Tools }) {
+export function WeeklyPlan({ plan, sessions, tools, onCancel }: { plan: Plan | null; sessions: Session[]; tools: Tools; onCancel: () => void }) {
   const saved = new Map(plan?.days.map(d => [d.day, d]));
   const [rows, setRows] = useState<Row[]>(() => ORDER.map(day => {
     const item = saved.get(day);
@@ -31,7 +31,10 @@ export function WeeklyPlan({ plan, sessions, tools }: { plan: Plan | null; sessi
   const [breakOn, setBreakOn] = useState(Boolean(plan?.break_until));
   const [from, setFrom] = useState(plan?.break_from || isoDate(new Date()));
   const [until, setUntil] = useState(plan?.break_until || '');
+  const [confirmOff, setConfirmOff] = useState(false);
   const today = isoDate(new Date());
+  // there is something to turn off only once a plan has been saved with at least one gym day
+  const canTurnOff = Boolean(plan?.days.some(d => !d.rest));
 
   const change = (day: number, patch: Partial<Row>) => setRows(list => list.map(r => (r.day === day ? { ...r, ...patch } : r)));
 
@@ -48,6 +51,17 @@ export function WeeklyPlan({ plan, sessions, tools }: { plan: Plan | null; sessi
       tools.notify(breakOn ? 'Plan saved. Enjoy your break!' : 'Plan saved. See you at the gym!');
     });
   };
+
+  /** Cancels every weekly reminder: all days become Rest, so no email is sent. Names and times stay, to switch back on later. */
+  const turnOff = () => tools.run(async () => {
+    await api('/api/reminders/plan', {
+      days: rows.map(r => ({ day: r.day, title: r.title, time: r.time || '18:00', rest: true })),
+      lead_minutes: lead, break_from: null, break_until: null
+    });
+    setConfirmOff(false);
+    await tools.refresh();
+    tools.notify('All weekly reminders are off. Your plan is kept, so you can switch any day back on.');
+  });
 
   return (
     <form id="plan-form" onSubmit={save}>
@@ -85,7 +99,22 @@ export function WeeklyPlan({ plan, sessions, tools }: { plan: Plan | null; sessi
           <div><label htmlFor="break-until">Back to the gym on</label><input type="date" id="break-until" min={today} required value={until} onChange={e => setUntil(e.target.value)} /></div>
         </div>
       )}
-      <button type="submit" className="btn btn-accent" disabled={tools.busy}>Save plan</button>
+      <div className="modal-actions">
+        <button type="submit" className="btn btn-accent" disabled={tools.busy}>Save plan</button>
+        <button type="button" id="plan-cancel" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+      </div>
+      {canTurnOff && !confirmOff && (
+        <button type="button" id="turn-off-open" className="btn btn-quiet btn-danger-quiet" onClick={() => setConfirmOff(true)}>Turn off all weekly reminders</button>
+      )}
+      {confirmOff && (
+        <div className="turn-off" role="group" aria-label="Turn off all weekly reminders">
+          <p>Turn off all weekly reminder emails? Your plan stays saved, and you can switch days back on any time.</p>
+          <div className="modal-actions" style={{ marginTop: 0 }}>
+            <button type="button" id="turn-off-confirm" className="btn btn-accent" disabled={tools.busy} onClick={turnOff}>Yes, turn them off</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmOff(false)}>Keep them</button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { createApp } from '../backend/src/app.js';
-import { groqReply } from '../backend/src/ai/groq.js';
+import { groqReply, groqStream } from '../backend/src/ai/groq.js';
 import { gmailSender } from '../backend/src/email/mail.js';
 
 const { env } = process;
@@ -14,4 +14,4 @@ const db = {
 };
 
 // vercel.json sends every /api/* request here.
-export default createApp({ db, reply: groqReply(env), sendMail: gmailSender(env), env });
+export default createApp({ db, reply: groqReply(env), replyStream: groqStream(env), sendMail: gmailSender(env), env });

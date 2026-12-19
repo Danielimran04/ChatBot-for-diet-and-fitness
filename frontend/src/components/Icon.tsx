@@ -1,4 +1,4 @@
-export type IconName = 'arrow' | 'left' | 'right' | 'search' | 'x' | 'check' | 'menu' | 'moon' | 'sun' | 'clock' | 'flame' | 'play' | 'pause' | 'chart' | 'calendar' | 'bolt' | 'user' | 'chat' | 'mail' | 'send' | 'plus' | 'logout' | 'copy' | 'bell';
+export type IconName = 'arrow' | 'left' | 'right' | 'search' | 'x' | 'check' | 'menu' | 'moon' | 'sun' | 'clock' | 'flame' | 'play' | 'pause' | 'chart' | 'calendar' | 'bolt' | 'user' | 'chat' | 'mail' | 'send' | 'plus' | 'logout' | 'copy' | 'bell' | 'sidebar';
 
 /** Small inline SVG icons, all drawn with the current text colour. */
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
@@ -27,6 +27,7 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
     case 'logout': return <svg {...p}><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>;
     case 'copy': return <svg {...p}><rect x="8" y="8" width="12" height="12" rx="3" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>;
     case 'bell': return <svg {...p}><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></svg>;
+    case 'sidebar': return <svg {...p}><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" /><path d="M9.5 4.5v15" /></svg>;
     case 'send': return <svg {...p}><path d="m5 12 7-7 7 7M12 5v15" /></svg>;
   }
 }

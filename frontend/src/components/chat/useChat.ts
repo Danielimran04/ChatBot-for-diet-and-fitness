@@ -1,10 +1,11 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../../lib/api';
+import { api, apiStream } from '../../lib/api';
 
 // All the chat behaviour lives here (talking to the backend, keeping the messages, history, errors),
 // so the visual components stay small. Ported 1:1 from the old chat.js.
 
-export type Msg = { id: number; sender: 'user' | 'bot'; text: string; loading?: boolean };
+/** `animate`: this is a fresh answer, so it is shown typing itself out (chats loaded from history are not). */
+export type Msg = { id: number; sender: 'user' | 'bot'; text: string; loading?: boolean; animate?: boolean };
 export type HistoryItem = { session_id: string; title: string };
 
 const WELCOME = "What's up, bro? Ready to make progress?\n\nI can help with **workouts**, **nutrition** and **recovery**. Tell me your goal for today.";
@@ -48,10 +49,11 @@ export function useChat() {
     setMessages(list => [...list, ...(retry ? [] : [newMsg('user', text)]), loading]);
     setBusy(true);
     try {
-      const data = await api<{ reply?: string }>('/api/chat', { message: text, session_id: sessionRef.current });
-      if (!data.reply) throw new Error('Empty reply. Please send it again.');
-      const reply = data.reply;
-      setMessages(list => [...list.filter(m => m.id !== loading.id), newMsg('bot', reply)]);
+      // The answer arrives in pieces; the "thinking" bubble turns into the answer as soon as the first piece lands.
+      const reply = await apiStream('/api/chat', { message: text, session_id: sessionRef.current, stream: true }, soFar => {
+        if (soFar) setMessages(list => list.map(m => (m.id === loading.id ? { ...m, loading: false, animate: true, text: soFar } : m)));
+      });
+      if (!reply.trim()) throw new Error('Empty reply. Please send it again.');
       failed.current = null;
       await loadHistory();
     } catch (e) {

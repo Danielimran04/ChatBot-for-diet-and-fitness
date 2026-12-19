@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 import { eventAt, nextWeekly } from '../src/reminders/schedule.js';
 import { reminderEmail } from '../src/email/mail.js';
-import { groqReply } from '../src/ai/groq.js';
+import { groqReply, groqStream } from '../src/ai/groq.js';
 import { localDb } from '../database/local-db.mjs';
 
 const HOST = 'https://gofit.test';
@@ -11,10 +11,18 @@ const CRON = { Authorization: 'Bearer cron-secret' };
 const chatId = '11111111-1111-4111-8111-111111111111';
 
 async function fixture() {
-  const f = { db: await localDb(), mails: [], contexts: [], clock: new Date('2026-12-14T00:00:00+08:00'), mailFails: false, aiFails: false };
+  const f = { db: await localDb(), mails: [], contexts: [], clock: new Date('2026-12-14T00:00:00+08:00'), mailFails: false, aiFails: false, streamBreaks: false };
   const app = createApp({
     db: f.db, env: { CRON_SECRET: 'cron-secret' }, now: () => f.clock,
     async sendMail(mail) { await new Promise(r => setTimeout(r, 5)); if (f.mailFails) throw new Error('smtp password leaked'); f.mails.push(mail); },
+    async *replyStream(messages) {
+      f.contexts.push(messages);
+      if (f.aiFails) throw Object.assign(new Error('AI busy'), { status: 429 });
+      yield '**Squat** ';
+      if (f.streamBreaks) throw new Error('connection to the AI dropped');
+      yield '3 × ';
+      yield '10';
+    },
     async reply(messages) { f.contexts.push(messages); if (f.aiFails) throw Object.assign(new Error('AI busy'), { status: 429 }); return '**Squat** 3 × 10'; }
   });
   f.request = (path, { cookie, json, form, headers } = {}) => app.fetch(new Request(HOST + path, {
@@ -67,7 +75,9 @@ test('next weekly session is calculated in Malaysia time and skips breaks', () =
 test('signup, login, session and logout', async () => {
   const f = await fixture();
   const cookie = await f.user('alice');
-  assert.deepEqual(await (await f.request('/api/me', { cookie })).json(), { username: 'alice' });
+  const me = await (await f.request('/api/me', { cookie })).json();
+  assert.deepEqual(Object.keys(me).sort(), ['created_at', 'email', 'email_verified', 'username']);
+  assert.deepEqual({ ...me, created_at: typeof me.created_at }, { username: 'alice', email: 'alice@example.com', email_verified: false, created_at: 'string' });
   assert.match((await f.login('alice', 'wrong-password')).response.headers.get('Location'), /^\/login\?error=/);
   assert.match((await f.login('alice')).response.headers.get('Set-Cookie'), /HttpOnly; SameSite=Lax; Max-Age=604800; Secure$/);
   const taken = await f.request('/api/signup', { form: { username: 'alice', email: 'a@b.co', password: 'password123', confirm_password: 'password123' } });
@@ -249,4 +259,75 @@ test('the second AI model answers only when the first is rate limited', async ()
   assert.deepEqual(await run([429, 200]), { result: 'ok', models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] });
   assert.equal((await run([429, 429])).result, 429);
   assert.deepEqual(await run([500]), { result: 502, models: ['openai/gpt-oss-120b'] });
+});
+
+const readPieces = async response => {
+  const reader = response.body.getReader(), decoder = new TextDecoder(), pieces = [];
+  for (;;) { const { done, value } = await reader.read(); if (done) return pieces; pieces.push(decoder.decode(value)); }
+};
+
+test('a streamed answer arrives in pieces and is saved once it is complete', async () => {
+  const f = await fixture();
+  const alice = await f.user('alice');
+  const load = async cookie => (await (await f.request('/api/load_chat', { cookie, json: { session_id: chatId } })).json()).messages;
+  const response = await f.request('/api/chat', { cookie: alice, json: { message: 'Squats?', session_id: chatId, stream: true } });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('Content-Type'), /^text\/plain/);
+  const pieces = await readPieces(response);
+  assert.ok(pieces.length > 1, 'the text is sent in more than one piece');
+  assert.equal(pieces.join(''), '**Squat** 3 × 10');
+  assert.deepEqual((await load(alice)).map(m => [m.sender, m.text]), [['user', 'Squats?'], ['bot', '**Squat** 3 × 10']]);
+
+  // trouble before the first piece is a normal JSON error and saves nothing
+  const bob = await f.user('bob');
+  f.aiFails = true;
+  const busy = await f.request('/api/chat', { cookie: bob, json: { message: 'Hi', session_id: chatId, stream: true } });
+  assert.equal(busy.status, 429);
+  assert.match((await busy.json()).detail, /busy|try again/i);
+  // an AI that drops the connection half way saves nothing either
+  f.aiFails = false; f.streamBreaks = true;
+  const dropped = await f.request('/api/chat', { cookie: bob, json: { message: 'Hi', session_id: chatId, stream: true } });
+  await assert.rejects(readPieces(dropped));
+  assert.deepEqual(await load(bob), []);
+  // asking for no stream still gives JSON
+  f.streamBreaks = false;
+  assert.equal((await (await f.request('/api/chat', { cookie: bob, json: { message: 'Hi', session_id: chatId } })).json()).reply, '**Squat** 3 × 10');
+});
+
+test('the Groq stream is read line by line, even when the network cuts a line in two', async () => {
+  const sse = text => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`;
+  const body = [sse('Hel'), ': keep-alive\n\n', sse('lo '), sse('bro'), 'data: [DONE]\n\n'].join('');
+  const cut = [3, 40, 41, 90, body.length];
+  const models = [];
+  const stream = groqStream({ API_KEY: 'key' }, async (url, options) => {
+    const sent = JSON.parse(options.body);
+    models.push(sent.model);
+    assert.equal(sent.stream, true);
+    if (models.length === 1) return Response.json({}, { status: 429 });
+    let from = 0;
+    return new Response(new ReadableStream({ start(c) { for (const to of cut) { c.enqueue(new TextEncoder().encode(body.slice(from, to))); from = to; } c.close(); } }));
+  });
+  const pieces = [];
+  for await (const piece of stream([])) pieces.push(piece);
+  assert.equal(pieces.join(''), 'Hello bro');
+  assert.deepEqual(models, ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']);
+  await assert.rejects(groqStream({}, fetch)([]).next(), { status: 503 });
+});
+
+test('changing the password needs the old one and signs out other devices', async () => {
+  const f = await fixture();
+  const here = await f.user('alice');
+  const elsewhere = (await f.login('alice')).cookie;
+  const change = json => f.request('/api/password', { cookie: here, json });
+  const ok = { current_password: 'password123', new_password: 'newpassword456', confirm_password: 'newpassword456' };
+  assert.equal((await change({ ...ok, current_password: 'wrong' })).status, 400, 'a wrong old password is 400, never 401');
+  assert.match((await (await change({ ...ok, current_password: 'wrong' })).json()).detail, /Current password/);
+  assert.equal((await change({ ...ok, new_password: 'short', confirm_password: 'short' })).status, 400);
+  assert.equal((await change({ ...ok, confirm_password: 'different123' })).status, 400);
+  assert.equal((await change(ok)).status, 200);
+  assert.equal((await f.request('/api/me', { cookie: here })).status, 200, 'this device stays logged in');
+  assert.equal((await f.request('/api/me', { cookie: elsewhere })).status, 401, 'other devices are logged out');
+  assert.match((await f.login('alice', 'password123')).response.headers.get('Location'), /^\/login\?error=/);
+  assert.equal((await f.login('alice', 'newpassword456')).response.headers.get('Location'), '/chat');
+  assert.equal((await f.request('/api/password', { json: ok })).status, 401, 'needs a login');
 });
