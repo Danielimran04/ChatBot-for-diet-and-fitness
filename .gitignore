@@ -3,12 +3,12 @@
 .dev.vars.*
 !.dev.vars.example
 node_modules/
-dist/
+frontend/dist/
 .wrangler/
 __pycache__/
 playwright-report/
-test-results/
-.data/
+frontend/tests/results/
+backend/.data/
 .vercel/
 
 .vercel

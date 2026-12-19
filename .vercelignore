@@ -1,17 +1,16 @@
 .env
 .env.*
+backend/.env.example
 .dev.vars*
-.data
+backend/.data
 .git
 .wrangler
 node_modules
-dist
-tests
-test-results
+frontend/dist
+frontend/tests
+backend/tests
+frontend/tests/results
 playwright-report
 __pycache__
-# Old backends: uploading main.py could make Vercel treat this as a Python app.
-main.py
-requirements.txt
-worker
-wrangler.jsonc
+# Old backends (Python / Cloudflare) are not part of the live site.
+backend/legacy

@@ -1,12 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node scripts/build.mjs",
-  "outputDirectory": "dist",
+  "buildCommand": "node frontend/build.mjs",
+  "outputDirectory": "frontend/dist",
   "cleanUrls": true,
   "regions": ["sin1"],
   "functions": {
-    "api/index.js": { "maxDuration": 120, "includeFiles": "system_prompt.txt" }
+    "api/index.js": { "maxDuration": 120, "includeFiles": "backend/src/ai/system_prompt.txt" }
   },
   "redirects": [
     { "source": "/chat", "missing": [{ "type": "cookie", "key": "gofit_session" }], "destination": "/login", "permanent": false }

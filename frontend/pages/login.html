@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOGIN PAGE</title>
+    <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+<header>
+   <div class="navigation">
+    <img src="/images/logo.png" alt="Gym Bro Logo" class="logocompany" >
+    <p class="title">GoFit or GoHome</p>
+    <a href="/" class="btn-homepage">HOME</a>
+   </div>
+
+</header>
+<main>
+<div class="login-container">
+        <h2>GYM BRO LOGIN</h2>
+        <p id="auth-notice" role="status" hidden style="color:#d2edab;line-height:1.6"></p>
+        <form action="/api/login" method="post">
+
+            <div class="input-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" maxlength="40" autocomplete="username" required>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" maxlength="128" autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" class="login-button">LOGIN</button>
+        </form>
+        
+        <a href="/signup" class="signup">Create an account</a>
+    </div>
+</main>
+
+<script src="/js/auth.js" defer></script>
+    
+</body>
+</html>

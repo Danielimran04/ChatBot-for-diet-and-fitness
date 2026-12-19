@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/signup.css">
+    <title>SIGN UP PAGE</title>
+</head>
+<body>
+<header>
+   <div class="navigation">
+    <img src="/images/logo.png" alt="Gym Bro Logo" class="logocompany" >
+    <p class="title">GoFit or GoHome</p>
+    <a href="/" class="btn-homepage">HOME</a>
+   </div>
+</header>
+
+<main>
+<div class="signup-container">
+        <h2>GYM BRO SIGN UP</h2>
+        <p id="auth-notice" role="status" hidden style="color:#d2edab;line-height:1.6"></p>
+        <form action="/api/signup" method="post">
+
+            <div class="input-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" minlength="2" maxlength="40" autocomplete="username" required>
+            </div>
+
+            <div class="input-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" maxlength="254" autocomplete="email" required>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+            </div>
+
+            <div class="input-group">
+                <label for="confirm_password">Confirm Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
+            </div>
+
+            <button type="submit" class="signup-button">SIGN UP</button>
+        </form>
+        
+        <a href="/login" class="login">Already have an account? Login</a>
+    </div>
+</main>
+    
+<script src="/js/auth.js" defer></script>
+</body>
+</html>

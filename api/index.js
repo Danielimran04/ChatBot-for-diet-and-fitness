@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
-import { createApp } from '../server/app.js';
-import { groqReply } from '../server/groq.js';
-import { gmailSender } from '../server/mail.js';
+import { createApp } from '../backend/src/app.js';
+import { groqReply } from '../backend/src/ai/groq.js';
+import { gmailSender } from '../backend/src/email/mail.js';
 
 const { env } = process;
 let sql;
